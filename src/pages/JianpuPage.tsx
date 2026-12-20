@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RouteId } from '../types/hub';
+import { PageHeader } from '../components/ui';
 
 interface JianpuPageProps {
   onNavigate: (route: RouteId) => void;
@@ -80,7 +81,7 @@ interface ParsedToken {
   isDash: boolean;
 }
 
-export function JianpuPage({ onNavigate, onToast }: JianpuPageProps) {
+export function JianpuPage({ onToast }: JianpuPageProps) {
   const [presetId, setPresetId] = useState('star');
   const [songTitle, setSongTitle] = useState(PRESETS[0].title);
   const [keySig, setKeySig] = useState(PRESETS[0].key);
@@ -259,43 +260,22 @@ export function JianpuPage({ onNavigate, onToast }: JianpuPageProps) {
 
   return (
     <>
-      <header className="bz-header">
-        <div>
-          <div className="bz-crumb">
-            <a
-              href="#/"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('home');
-              }}
-            >
-              泊舟
-            </a>
-            <i>/</i>
-            <span>简谱与媒体</span>
-            <i>/</i>
-            <span>简谱工作台</span>
-          </div>
-          <h1 className="bz-h1">
-            简谱工作台 <em>JIANPU STUDIO</em>
-          </h1>
-          <div className="bz-sub">
-            纯浏览器 Web Audio 合成器与简谱实时排版，支持多音色、移调与离线导出
-          </div>
-        </div>
-
-        <div className="bz-header-r">
-          <button type="button" className="bz-btn" onClick={handleCopyScore}>
-            复制谱面
-          </button>
-          <button type="button" className="bz-btn" onClick={handleDownloadTxt}>
-            导出 .txt
-          </button>
-          <button type="button" className="bz-btn bz-btn--primary" onClick={togglePlay}>
-            {isPlaying ? '■ 停止演奏' : '▶ 合成器试听'}
-          </button>
-        </div>
-      </header>
+      <PageHeader
+        moduleId="jianpu"
+        actions={
+          <>
+      <button type="button" className="bz-btn" onClick={handleCopyScore}>
+        复制谱面
+      </button>
+      <button type="button" className="bz-btn" onClick={handleDownloadTxt}>
+        导出 .txt
+      </button>
+      <button type="button" className="bz-btn bz-btn--primary" onClick={togglePlay}>
+        {isPlaying ? '■ 停止演奏' : '▶ 合成器试听'}
+      </button>
+          </>
+        }
+      />
 
       <section className="bz-split">
         <div className="bz-card">

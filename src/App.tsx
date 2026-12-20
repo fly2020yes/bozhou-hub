@@ -1,36 +1,26 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { findModule } from './app/modules';
 import { AppShell } from './components/AppShell';
 import { DEFAULT_TOOLS } from './data/tools';
 import { useLocalStorage } from './hooks/useLocalStorage';
-import { DealsPage } from './pages/DealsPage';
-import { GamesPage } from './pages/GamesPage';
+import { ComingSoonPage } from './pages/ComingSoonPage';
 import { HomePage } from './pages/HomePage';
-import { JianpuPage } from './pages/JianpuPage';
-import { JsonToolPage } from './pages/JsonToolPage';
 import { ToolboxPage } from './pages/ToolboxPage';
-import { UrlParserPage } from './pages/UrlParserPage';
 import type { CategoryId, RouteId, ToolItem } from './types/hub';
 
-const ROUTE_HASH: Record<RouteId, string> = {
-  home: '#/',
-  toolbox: '#/toolbox',
-  jianpu: '#/jianpu',
-  games: '#/games',
-  deals: '#/deals',
-  json: '#/json',
-  'url-parser': '#/url-parser'
-};
+/** 路由规则：#/ → 概览；#/toolbox/<工具id>；#/<模块id>（见 app/modules.tsx） */
+function routeHash(route: RouteId, subToolId?: string) {
+  if (route === 'home') return '#/';
+  if (route === 'toolbox' && subToolId) return `#/toolbox/${subToolId}`;
+  return `#/${route}`;
+}
 
 function parseHashState(): { route: RouteId; subToolId?: string } {
   const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0];
   const [head, sub] = raw.split('/');
+  if (!head) return { route: 'home' };
   if (head === 'toolbox') return { route: 'toolbox', subToolId: sub || undefined };
-  if (head === 'jianpu') return { route: 'jianpu' };
-  if (head === 'games') return { route: 'games' };
-  if (head === 'deals') return { route: 'deals' };
-  if (head === 'json') return { route: 'json' };
-  if (head === 'url-parser') return { route: 'url-parser' };
-  return { route: 'home' };
+  return { route: head };
 }
 
 export function App() {
@@ -68,7 +58,7 @@ export function App() {
     if (nextRoute === 'toolbox') {
       setToolboxSubId(subToolId);
     }
-    const targetHash = nextRoute === 'toolbox' && subToolId ? `#/toolbox/${subToolId}` : ROUTE_HASH[nextRoute];
+    const targetHash = routeHash(nextRoute, subToolId);
     if (window.location.hash !== targetHash) {
       window.location.hash = targetHash;
     }
@@ -186,11 +176,7 @@ export function App() {
           }}
         />
       )}
-      {route === 'jianpu' && <JianpuPage onNavigate={handleNavigate} onToast={showToast} />}
-      {route === 'games' && <GamesPage onNavigate={handleNavigate} />}
-      {route === 'deals' && <DealsPage onNavigate={handleNavigate} onToast={showToast} />}
-      {route === 'json' && <JsonToolPage onNavigate={handleNavigate} onToast={showToast} />}
-      {route === 'url-parser' && <UrlParserPage onNavigate={handleNavigate} onToast={showToast} />}
+      {route !== 'home' && route !== 'toolbox' && <ModuleRoute key={route} route={route} onNavigate={handleNavigate} onToast={showToast} />}
 
       {toast && (
         <div className="bz-toast" role="status" aria-live="polite">
@@ -198,6 +184,17 @@ export function App() {
         </div>
       )}
     </AppShell>
+  );
+}
+
+function ModuleRoute({ route, onNavigate, onToast }: { route: string } & import('./types/hub').PageProps) {
+  const mod = findModule(route);
+  if (!mod || mod.status === 'soon' || !mod.page) return <ComingSoonPage moduleId={route} onNavigate={onNavigate} />;
+  const Page = mod.page;
+  return (
+    <Suspense fallback={<div className="page-loading"><span className="spinner" />正在加载…</div>}>
+      <Page onNavigate={onNavigate} onToast={onToast} />
+    </Suspense>
   );
 }
 

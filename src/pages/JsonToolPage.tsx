@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { RouteId } from '../types/hub';
+import { PageHeader } from '../components/ui';
 
 interface JsonToolPageProps {
   onNavigate: (route: RouteId) => void;
@@ -39,7 +40,7 @@ function inferTsType(value: unknown, indent = 0): string {
   return typeof value;
 }
 
-export function JsonToolPage({ onNavigate, onToast }: JsonToolPageProps) {
+export function JsonToolPage({ onToast }: JsonToolPageProps) {
   const [input, setInput] = useState(SAMPLE_JSON);
   const [mode, setMode] = useState<'pretty' | 'minify' | 'ts'>('pretty');
   const [indentSize, setIndentSize] = useState(2);
@@ -83,43 +84,22 @@ export function JsonToolPage({ onNavigate, onToast }: JsonToolPageProps) {
 
   return (
     <>
-      <header className="bz-header">
-        <div>
-          <div className="bz-crumb">
-            <a
-              href="#/"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('home');
-              }}
-            >
-              泊舟
-            </a>
-            <i>/</i>
-            <span>常用效率</span>
-            <i>/</i>
-            <span>JSON 格式化</span>
-          </div>
-          <h1 className="bz-h1">
-            JSON 格式化与 TS 生成 <em>JSON TOOL</em>
-          </h1>
-          <div className="bz-sub">
-            纯本地浏览器运算，零数据上传，支持美化、压缩与 TypeScript 接口自动推导
-          </div>
-        </div>
-
-        <div className="bz-header-r">
-          <button type="button" className="bz-btn" onClick={() => setInput(SAMPLE_JSON)}>
-            载入示例
-          </button>
-          <button type="button" className="bz-btn" onClick={() => setInput('')}>
-            清空
-          </button>
-          <button type="button" className="bz-btn bz-btn--primary" onClick={handleCopy}>
-            复制结果
-          </button>
-        </div>
-      </header>
+      <PageHeader
+        moduleId="json"
+        actions={
+          <>
+      <button type="button" className="bz-btn" onClick={() => setInput(SAMPLE_JSON)}>
+        载入示例
+      </button>
+      <button type="button" className="bz-btn" onClick={() => setInput('')}>
+        清空
+      </button>
+      <button type="button" className="bz-btn bz-btn--primary" onClick={handleCopy}>
+        复制结果
+      </button>
+          </>
+        }
+      />
 
       <div className="bz-toolbar">
         <div className="bz-tabs">
