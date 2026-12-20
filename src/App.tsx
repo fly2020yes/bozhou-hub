@@ -1,33 +1,53 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { findTool } from './app/catalog';
 import { findModule } from './app/modules';
 import { AppShell } from './components/AppShell';
 import { DEFAULT_TOOLS } from './data/tools';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { ComingSoonPage } from './pages/ComingSoonPage';
 import { HomePage } from './pages/HomePage';
-import { ToolboxPage } from './pages/ToolboxPage';
-import type { CategoryId, RouteId, ToolItem } from './types/hub';
+import { ToolPage } from './pages/ToolPage';
+import { ToolsPage } from './pages/ToolsPage';
+import type { CategoryId, PageProps, RouteId, ToolItem } from './types/hub';
 
-/** 路由规则：#/ → 概览；#/toolbox/<工具id>；#/<模块id>（见 app/modules.tsx） */
-function routeHash(route: RouteId, subToolId?: string) {
-  if (route === 'home') return '#/';
-  if (route === 'toolbox' && subToolId) return `#/toolbox/${subToolId}`;
-  return `#/${route}`;
+/**
+ * 路由（hash）：
+ *   #/                 概览
+ *   #/tools[/<分类>]    工具目录          （分类见 app/catalog.ts）
+ *   #/t/<工具id>        工具详情
+ *   #/library[/<分类>]  收藏夹
+ *   #/<模块id>          栏目模块          （见 app/modules.tsx）
+ * 旧地址 #/toolbox/<id>、#/json 等会自动落到新地址。
+ */
+export interface RouteState {
+  route: string;
+  param?: string;
 }
 
-function parseHashState(): { route: RouteId; subToolId?: string } {
-  const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0];
+function parseHash(): RouteState {
+  const raw = decodeURIComponent(window.location.hash.replace(/^#\/?/, '').split('?')[0]);
   const [head, sub] = raw.split('/');
   if (!head) return { route: 'home' };
-  if (head === 'toolbox') return { route: 'toolbox', subToolId: sub || undefined };
+  if (head === 'tools' || head === 'library') return { route: head, param: sub || undefined };
+  if (head === 't') return { route: 't', param: sub };
+  if (head === 'toolbox') return sub ? { route: 't', param: sub } : { route: 'tools' };
+  if (!findModule(head) && findTool(head)) return { route: 't', param: head };
   return { route: head };
 }
 
+/** 兼容旧调用：onNavigate('home', cat) / onNavigate('toolbox', _, id) / onNavigate(moduleId) */
+function toHash(route: RouteId, cat?: CategoryId, sub?: string) {
+  if (route === 'home') return cat && cat !== 'all' ? `#/library/${cat}` : '#/';
+  if (route === 'library') return cat && cat !== 'all' ? `#/library/${cat}` : '#/library';
+  if (route === 'toolbox' || route === 't' || route === 'tool') return sub ? `#/t/${sub}` : '#/tools';
+  if (route === 'tools') return sub ? `#/tools/${sub}` : '#/tools';
+  return `#/${route}`;
+}
+
 export function App() {
-  const initHash = parseHashState();
-  const [route, setRoute] = useState<RouteId>(initHash.route);
-  const [toolboxSubId, setToolboxSubId] = useState<string | undefined>(initHash.subToolId);
-  const [activeCat, setActiveCat] = useState<CategoryId>('all');
+  const [loc, setLoc] = useState<RouteState>(parseHash);
+  const activeCat: CategoryId = loc.route === 'library' ? ((loc.param as CategoryId) ?? 'all') : 'all';
+  const setActiveCat = useCallback((c: CategoryId) => { window.location.hash = toHash('library', c); }, []);
   const [showPrivate, setShowPrivate] = useLocalStorage<boolean>('bozhou.showPrivate.v1', true);
   const [customTools, setCustomTools] = useLocalStorage<ToolItem[]>('bozhou.customTools.v1', []);
   const [pinnedIds, setPinnedIds] = useLocalStorage<string[]>('bozhou.pinnedIds.v1', ['tb', 'jp', '2k']);
@@ -42,9 +62,8 @@ export function App() {
 
   useEffect(() => {
     const onHashChange = () => {
-      const next = parseHashState();
-      setRoute(next.route);
-      if (next.route === 'toolbox') setToolboxSubId(next.subToolId);
+      setLoc(parseHash());
+      window.scrollTo({ top: 0 });
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -53,16 +72,9 @@ export function App() {
   const allTools = useMemo(() => [...DEFAULT_TOOLS, ...customTools], [customTools]);
 
   const handleNavigate = useCallback((nextRoute: RouteId, nextCat?: CategoryId, subToolId?: string) => {
-    setRoute(nextRoute);
-    if (nextCat) setActiveCat(nextCat);
-    if (nextRoute === 'toolbox') {
-      setToolboxSubId(subToolId);
-    }
-    const targetHash = routeHash(nextRoute, subToolId);
-    if (window.location.hash !== targetHash) {
-      window.location.hash = targetHash;
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const target = toHash(nextRoute, nextCat, subToolId);
+    if (window.location.hash !== target) window.location.hash = target;
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const handleTogglePrivate = useCallback(() => {
@@ -143,15 +155,16 @@ export function App() {
 
   return (
     <AppShell
-      route={route}
+      loc={loc}
       activeCat={activeCat}
       showPrivate={showPrivate}
       tools={allTools}
       onNavigate={handleNavigate}
       onTogglePrivate={handleTogglePrivate}
     >
-      {route === 'home' && (
+      {(loc.route === 'home' || loc.route === 'library') && (
         <HomePage
+          view={loc.route === 'library' ? 'library' : 'overview'}
           activeCat={activeCat}
           showPrivate={showPrivate}
           tools={allTools}
@@ -166,17 +179,11 @@ export function App() {
           onToast={showToast}
         />
       )}
-      {route === 'toolbox' && (
-        <ToolboxPage
-          initialToolId={toolboxSubId}
-          onSelectTool={(id) => {
-            setToolboxSubId(id);
-            const h = `#/toolbox/${id}`;
-            if (window.location.hash !== h) window.history.replaceState(null, '', h);
-          }}
-        />
+      {loc.route === 'tools' && <ToolsPage key={loc.param ?? 'all'} cat={loc.param} />}
+      {loc.route === 't' && <ToolPage key={loc.param} toolId={loc.param} onNavigate={handleNavigate} onToast={showToast} />}
+      {!['home', 'library', 'tools', 't'].includes(loc.route) && (
+        <ModuleRoute key={loc.route} route={loc.route} onNavigate={handleNavigate} onToast={showToast} />
       )}
-      {route !== 'home' && route !== 'toolbox' && <ModuleRoute key={route} route={route} onNavigate={handleNavigate} onToast={showToast} />}
 
       {toast && (
         <div className="bz-toast" role="status" aria-live="polite">
@@ -187,7 +194,7 @@ export function App() {
   );
 }
 
-function ModuleRoute({ route, onNavigate, onToast }: { route: string } & import('./types/hub').PageProps) {
+function ModuleRoute({ route, onNavigate, onToast }: { route: string } & PageProps) {
   const mod = findModule(route);
   if (!mod || mod.status === 'soon' || !mod.page) return <ComingSoonPage moduleId={route} onNavigate={onNavigate} />;
   const Page = mod.page;

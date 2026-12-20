@@ -38,8 +38,8 @@ export function ComingSoonPage({ moduleId, onNavigate }: Props) {
             <button type="button" className="bz-btn bz-btn--primary" onClick={() => onNavigate('home')}>
               返回概览
             </button>
-            <button type="button" className="bz-btn" onClick={() => onNavigate('toolbox')}>
-              先用本地工具箱
+            <button type="button" className="bz-btn" onClick={() => onNavigate('tools')}>
+              浏览全部工具
             </button>
           </div>
         </Panel>

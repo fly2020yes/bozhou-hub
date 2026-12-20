@@ -1,4 +1,4 @@
-# 泊舟 · 工具库 设计规范 v2.0
+# 泊舟 · 工具库 设计规范 v2.1
 
 > 以码为舟 · 以心为灯 —— 安静、克制、专业。信息先行，装饰退后。
 
@@ -8,60 +8,55 @@
 
 ## 1. 信息架构
 
-站点只有一个信息来源：**`src/app/modules.tsx`**。侧栏、首页模块卡、⌘K 命令面板、面包屑全部由它生成。
+内容会越来越多，所以结构按「规模」设计，而不是按「现在有几页」设计。
 
-| 分组 `section` | 名称 | 分组色 | 适合放什么 |
-| --- | --- | --- | --- |
-| `tools` | 开发与效率 | 青瓷 `--tone-jade` | 纯本地、确定性的工具 |
-| `ai` | AI 实验室 | 天蓝 `--tone-blue` | 抠图、超分、OCR、写作、字幕等 AI 能力 |
-| `info` | 资讯与生活 | 琥珀 `--tone-amber` | 新闻、行情、羊毛等会变化的内容 |
-| `fun` | 创作与娱乐 | 玫红 `--tone-rose` | 简谱、小游戏 |
+| 层级 | 来源 | 说明 |
+| --- | --- | --- |
+| 工具 | `src/app/catalog.ts` | 所有工具（本地、独立页面、AI）在同一个目录里，按**处理对象**分 9 类 |
+| 栏目 | `src/app/modules.tsx` | 资讯与生活、创作与娱乐等独立栏目 |
+| 收藏夹 | `src/data/tools.ts` + 本机存储 | 外部网址收藏 |
 
-模块状态 `status`：`live` 正常、`beta` 显示 BETA 徽标、`soon` 显示「规划中」并自动使用统一的占位页。
+工具分类：图像 · 文档与 PDF · 文本 · 音视频 · 开发 · 编码与加密 · 网络 · 计算 · 生活与速查。
 
-## 2. 新增一个页面（三步）
+- **AI 不单独成区。** AI 抠图在「图像」，OCR 在「文档」，字幕翻译在「音视频」。AI 只是工具上的 `AI` 标记。
+- 每个分类有自己的颜色，只用在 28–44px 的图标块上，帮助在长列表里快速定位。
+- 路由：`#/tools`、`#/tools/<分类>`、`#/t/<工具id>`、`#/library/<分类>`、`#/<栏目id>`。
+
+## 2. 新增内容
+
+**新增一个本地小工具**：在 `src/toolbox/registry.ts` 登记并在对应 panel 中实现，然后在 `catalog.ts` 的 `LOCAL_CAT` 指定分类。
+
+**新增一个独立页面工具（含 AI 工具上线）**：
 
 ```tsx
-// 1) src/pages/CutoutPage.tsx
-import { PageHeader, Panel } from '../components/ui';
-import { Icon } from '../components/Icon';
-import type { PageProps } from '../types/hub';
-
+// src/pages/CutoutPage.tsx
 export function CutoutPage({ onToast }: PageProps) {
   return (
     <>
-      <PageHeader
-        moduleId="cutout"
-        actions={
-          <>
-            <button className="bz-btn"><Icon name="upload" size={15} />上传图片</button>
-            <button className="bz-btn bz-btn--primary"><Icon name="download" size={15} />导出 PNG</button>
-          </>
-        }
-      />
+      <PageHeader moduleId="cutout" actions={<button className="bz-btn bz-btn--primary">导出 PNG</button>} />
       <div className="bz-split">
-        <Panel title="原图" extra="JPG / PNG / WebP">…</Panel>
-        <Panel title="结果" extra="透明背景">…</Panel>
+        <Panel title="原图">…</Panel>
+        <Panel title="结果">…</Panel>
       </div>
     </>
   );
 }
+
+// src/app/catalog.ts 中 cutout 这一条：status 改为 'live'，并加上
+page: named(() => import('../pages/CutoutPage'), 'CutoutPage')
 ```
 
-```tsx
-// 2) + 3) src/app/modules.tsx 中找到 cutout 这一条，改成：
-{
-  id: 'cutout',
-  title: 'AI 抠图',
-  desc: '一键去除背景，输出透明 PNG',
-  section: 'ai',
-  icon: 'scissors',
-  status: 'live',
-  page: named(() => import('../pages/CutoutPage'), 'CutoutPage')
-}
-```
+页头会自动带上分类、AI 标记、收藏与复制链接；目录、侧栏计数、⌘K、同类工具推荐全部自动更新。
 
-完成。路由 `#/cutout`、侧栏入口、首页卡片、⌘K 搜索都会自动出现。新图标在 `src/components/Icon.tsx` 的 `PATHS` 中追加一行即可（24×24 网格、1.75 描边，推荐取自 Lucide）。
+**新增一个栏目**（如热点新闻）：在 `modules.tsx` 补上 `page`，`status` 改为 `'live'`。
+
+## 2.1 列表的密度规则
+
+- 工具目录用**紧凑行**（图标 + 名称 + 一行说明），三列，分组展示；不用大卡片。
+- 一行只放一个主信息，说明超出一行直接省略。
+- 规划中的工具排在分类末尾，图标降低不透明度。
+- 收藏星标只在悬停时出现，已收藏的常显为灯色。
+- 首页只展示「入口」：最近使用、收藏、分类、栏目、路线图；不在首页平铺全部工具。
 
 ## 3. 页面结构
 

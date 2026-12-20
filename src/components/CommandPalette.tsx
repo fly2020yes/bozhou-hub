@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MODULES, sectionOf } from '../app/modules';
-import { LOCAL_TOOLS, TOOLBOX_CATEGORIES } from '../toolbox/registry';
+import { TOOLS, TOOL_CATS, findTool, findToolCat } from '../app/catalog';
+import { useRecentTools } from '../app/store';
 import type { NavigateFn, ToolItem } from '../types/hub';
 import { Icon, type IconName } from './Icon';
 
@@ -27,6 +28,7 @@ export function CommandPalette({ open, onClose, onNavigate, bookmarks }: Props) 
   const [idx, setIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const recents = useRecentTools();
 
   useEffect(() => {
     if (open) {
@@ -40,11 +42,26 @@ export function CommandPalette({ open, onClose, onNavigate, bookmarks }: Props) 
     const s = q.trim().toLowerCase();
     const match = (text: string) => !s || text.toLowerCase().includes(s);
     const out: Hit[] = [];
+    const toolHit = (t: (typeof TOOLS)[number], group: string): Hit => ({
+      key: `${group}-${t.id}`,
+      group,
+      title: t.name,
+      sub: t.desc,
+      mono: t.ic,
+      hint: `${findToolCat(t.cat)?.label ?? ''}${t.kind === 'ai' ? ' · AI' : ''}${t.status === 'soon' ? ' · 规划中' : ''}`,
+      run: () => onNavigate('t', undefined, t.id)
+    });
+    if (!s) {
+      recents.map((id) => findTool(id)).filter(Boolean).slice(0, 5).forEach((t) => out.push(toolHit(t!, '最近使用')));
+      TOOL_CATS.forEach((c) =>
+        out.push({ key: `c-${c.id}`, group: '工具分类', title: c.label, sub: c.desc, icon: c.icon, run: () => onNavigate('tools', undefined, c.id) })
+      );
+    }
     MODULES.forEach((m) => {
       if (!match(`${m.title} ${m.desc} ${m.keywords ?? ''} ${m.id}`)) return;
       out.push({
         key: `m-${m.id}`,
-        group: '页面',
+        group: '栏目',
         title: m.title,
         sub: m.desc,
         icon: m.icon,
@@ -53,23 +70,18 @@ export function CommandPalette({ open, onClose, onNavigate, bookmarks }: Props) 
       });
     });
     if (s) {
-      LOCAL_TOOLS.forEach((t) => {
-        if (!match(`${t.name} ${t.desc} ${t.keywords} ${t.id}`)) return;
-        out.push({
-          key: `t-${t.id}`,
-          group: '本地工具',
-          title: t.name,
-          sub: t.desc,
-          mono: t.ic,
-          hint: TOOLBOX_CATEGORIES.find((c) => c.id === t.cat)?.short,
-          run: () => onNavigate('toolbox', undefined, t.id)
-        });
+      TOOLS.forEach((t) => {
+        if (match(`${t.name} ${t.desc} ${t.keywords} ${t.id}`)) out.push(toolHit(t, '工具'));
+      });
+      TOOL_CATS.forEach((c) => {
+        if (match(`${c.label} ${c.en} ${c.desc}`))
+          out.push({ key: `c-${c.id}`, group: '工具分类', title: c.label, sub: c.desc, icon: c.icon, run: () => onNavigate('tools', undefined, c.id) });
       });
       bookmarks.forEach((b) => {
         if (!b.url || !match(`${b.name} ${b.desc} ${b.url}`)) return;
         out.push({
           key: `b-${b.id}`,
-          group: '收藏',
+          group: '收藏夹',
           title: b.name,
           sub: b.url.replace(/^https?:\/\//, ''),
           mono: b.ic,
@@ -79,7 +91,7 @@ export function CommandPalette({ open, onClose, onNavigate, bookmarks }: Props) 
       });
     }
     return out.slice(0, 40);
-  }, [q, bookmarks, onNavigate]);
+  }, [q, bookmarks, onNavigate, recents]);
 
   useEffect(() => setIdx(0), [q]);
 
@@ -104,7 +116,7 @@ export function CommandPalette({ open, onClose, onNavigate, bookmarks }: Props) 
           <input
             ref={inputRef}
             value={q}
-            placeholder="搜索页面、57 项本地工具或收藏…"
+            placeholder={`搜索 ${TOOLS.length} 项工具、栏目或收藏…`}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown') {

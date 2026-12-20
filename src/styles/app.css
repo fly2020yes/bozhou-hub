@@ -389,9 +389,9 @@
   color: var(--bz-ink-2);
 }
 
-.tb-page input.bz-input,
-.tb-page select.bz-input,
-.tb-page textarea.bz-input {
+.tool-stage input.bz-input,
+.tool-stage select.bz-input,
+.tool-stage textarea.bz-input {
   display: block;
   width: 100%;
   height: 36px;
@@ -404,17 +404,17 @@
   outline: none;
 }
 
-.tb-page input[type="file"].bz-input {
+.tool-stage input[type="file"].bz-input {
   padding: 6px 10px;
   height: auto;
 }
 
-.tb-page select.bz-input option {
+.tool-stage select.bz-input option {
   background: var(--bz-bg-1);
   color: var(--bz-ink);
 }
 
-.tb-page textarea.tb-ta {
+.tool-stage textarea.tb-ta {
   height: auto;
   min-height: 92px;
   padding: 10px 12px;

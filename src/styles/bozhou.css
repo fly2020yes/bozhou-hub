@@ -147,6 +147,8 @@ body.bz {
   transition: background var(--bz-t-fast), border-color var(--bz-t-fast), color var(--bz-t-fast), transform var(--bz-t-fast);
 }
 .bz-btn:hover { background: var(--bz-bg-4); border-color: #31446c; }
+.bz a.bz-btn, .bz a.bz-btn:hover { color: var(--bz-ink); text-decoration: none; }
+.bz a.bz-btn--primary, .bz a.bz-btn--primary:hover { color: var(--bz-jade-fg); }
 .bz-btn:active { transform: translateY(1px); }
 .bz-btn .bz-icon { color: var(--bz-ink-2); }
 .bz-btn--primary {

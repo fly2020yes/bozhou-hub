@@ -1,12 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import type { RouteState } from '../App';
+import { TOOL_CATS, TOOLS, findTool, findToolCat, toolsIn } from '../app/catalog';
 import { findModule, modulesIn, sectionOf, SECTIONS } from '../app/modules';
 import { CATEGORIES } from '../data/tools';
-import type { CategoryId, NavigateFn, RouteId, ToolItem } from '../types/hub';
+import type { CategoryId, NavigateFn, ToolItem } from '../types/hub';
 import { CommandPalette } from './CommandPalette';
 import { Icon, type IconName } from './Icon';
 
 interface AppShellProps {
-  route: RouteId;
+  loc: RouteState;
   activeCat: CategoryId;
   showPrivate: boolean;
   tools: ToolItem[];
@@ -15,19 +17,9 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-const CAT_ICON: Record<CategoryId, IconName> = {
-  all: 'bookmark',
-  common: 'bolt',
-  media: 'music',
-  netdisk: 'cloud',
-  deals: 'gift',
-  games: 'gamepad',
-  private: 'lock'
-};
-
 const REPO_URL = 'https://github.com/fly2020yes/bozhou-hub';
 
-export function AppShell({ route, activeCat, showPrivate, tools, onNavigate, onTogglePrivate, children }: AppShellProps) {
+export function AppShell({ loc, activeCat, showPrivate, tools, onNavigate, onTogglePrivate, children }: AppShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
@@ -43,22 +35,32 @@ export function AppShell({ route, activeCat, showPrivate, tools, onNavigate, onT
   }, []);
 
   const pool = showPrivate ? tools : tools.filter((t) => !t.priv);
-  const linkCats = CATEGORIES.filter((c) => c.id !== 'all' && (showPrivate || !c.privateOnly));
 
   const go: NavigateFn = (r, cat, sub) => {
     onNavigate(r, cat, sub);
     setDrawerOpen(false);
   };
 
+  const route = loc.route;
   const mod = findModule(route);
-  const crumbs: string[] =
+  const tool = route === 't' ? findTool(loc.param) : undefined;
+  const tcat = route === 'tools' ? findToolCat(loc.param) : tool ? findToolCat(tool.cat) : undefined;
+  const bmCat = CATEGORIES.find((c) => c.id === activeCat);
+  type Crumb = { label: string; href?: string };
+  const crumbs: Crumb[] =
     route === 'home'
-      ? activeCat === 'all'
-        ? ['概览']
-        : ['收藏夹', CATEGORIES.find((c) => c.id === activeCat)?.label ?? '']
-      : mod
-        ? [sectionOf(mod.section).label, mod.title]
-        : ['页面不存在'];
+      ? [{ label: '概览' }]
+      : route === 'library'
+        ? [{ label: '收藏夹', href: '#/library' }, ...(activeCat !== 'all' && bmCat ? [{ label: bmCat.label }] : [])]
+        : route === 'tools' || route === 't'
+          ? [
+              { label: '工具', href: '#/tools' },
+              ...(tcat ? [{ label: tcat.label, href: `#/tools/${tcat.id}` }] : []),
+              ...(tool ? [{ label: tool.name }] : [])
+            ]
+          : mod
+            ? [{ label: sectionOf(mod.section).label }, { label: mod.title }]
+            : [{ label: '页面不存在' }];
 
   const NavItem = ({ id, icon, label, meta, soon, active, onClick }: {
     id: string; icon: IconName; label: string; meta?: string | number; soon?: boolean; active: boolean; onClick: () => void;
@@ -83,7 +85,7 @@ export function AppShell({ route, activeCat, showPrivate, tools, onNavigate, onT
             href="#/"
             onClick={(e) => {
               e.preventDefault();
-              go('home', 'all');
+              go('home');
             }}
           >
             <img src="./mark-dark.svg" alt="" />
@@ -100,7 +102,23 @@ export function AppShell({ route, activeCat, showPrivate, tools, onNavigate, onT
           </button>
 
           <nav className="side-nav" aria-label="主导航">
-            <NavItem id="home" icon="home" label="概览" active={route === 'home' && activeCat === 'all'} onClick={() => go('home', 'all')} />
+            <NavItem id="home" icon="home" label="概览" active={route === 'home'} onClick={() => go('home')} />
+
+            <div className="nav-group">
+              <div className="nav-group-label">工具</div>
+              <NavItem id="tools" icon="grid" label="全部工具" meta={TOOLS.length} active={route === 'tools' && !tcat} onClick={() => go('tools')} />
+              {TOOL_CATS.map((c) => (
+                <NavItem
+                  key={c.id}
+                  id={c.id}
+                  icon={c.icon}
+                  label={c.label}
+                  meta={toolsIn(c.id).length}
+                  active={(route === 'tools' || route === 't') && tcat?.id === c.id}
+                  onClick={() => go('tools', undefined, c.id)}
+                />
+              ))}
+            </div>
 
             {SECTIONS.map((sec) => (
               <div className="nav-group" key={sec.id}>
@@ -121,18 +139,8 @@ export function AppShell({ route, activeCat, showPrivate, tools, onNavigate, onT
             ))}
 
             <div className="nav-group">
-              <div className="nav-group-label">收藏夹</div>
-              {linkCats.map((c) => (
-                <NavItem
-                  key={c.id}
-                  id={c.id}
-                  icon={CAT_ICON[c.id]}
-                  label={c.label}
-                  meta={pool.filter((t) => t.cat === c.id).length}
-                  active={route === 'home' && activeCat === c.id}
-                  onClick={() => go('home', c.id)}
-                />
-              ))}
+              <div className="nav-group-label">我的</div>
+              <NavItem id="library" icon="bookmark" label="收藏夹" meta={pool.length} active={route === 'library'} onClick={() => go('library')} />
             </div>
           </nav>
 
@@ -155,7 +163,7 @@ export function AppShell({ route, activeCat, showPrivate, tools, onNavigate, onT
                 href="#/"
                 onClick={(e) => {
                   e.preventDefault();
-                  go('home', 'all');
+                  go('home');
                 }}
               >
                 泊舟
@@ -163,7 +171,7 @@ export function AppShell({ route, activeCat, showPrivate, tools, onNavigate, onT
               {crumbs.map((c, i) => (
                 <span key={i} className={i === crumbs.length - 1 ? 'is-current' : ''}>
                   <Icon name="chevron" size={13} />
-                  {c}
+                  {c.href && i < crumbs.length - 1 ? <a href={c.href}>{c.label}</a> : c.label}
                 </span>
               ))}
             </nav>

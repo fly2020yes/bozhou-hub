@@ -1,12 +1,15 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type CSSProperties } from 'react';
+import { TOOL_CATS, TOOLS, findTool, findToolCat, toolsIn, type ToolEntry } from '../app/catalog';
 import { MODULES, SECTIONS, modulesIn } from '../app/modules';
+import { useFavTools, useRecentTools } from '../app/store';
 import { Icon } from '../components/Icon';
-import { EmptyState, PageHeader, SectionTitle } from '../components/ui';
+import { EmptyState, PageHeader, SectionTitle, ToolGlyph } from '../components/ui';
+import { ToolRow } from './ToolsPage';
 import { CATEGORIES } from '../data/tools';
-import { LOCAL_TOOLS, TOOLBOX_CATEGORIES } from '../toolbox/registry';
 import type { CategoryId, NavigateFn, ToolItem } from '../types/hub';
 
 interface HomePageProps {
+  view: 'overview' | 'library';
   activeCat: CategoryId;
   showPrivate: boolean;
   tools: ToolItem[];
@@ -42,23 +45,24 @@ function greeting() {
 }
 
 export function HomePage(props: HomePageProps) {
-  return props.activeCat === 'all' ? <Overview {...props} /> : <Collection {...props} />;
+  return props.view === 'overview' ? <Overview {...props} /> : <Collection {...props} />;
 }
 
 /* ============================== 概览 ============================== */
 
-function Overview({ tools, showPrivate, pinnedIds, onNavigate }: HomePageProps) {
+function Overview({ tools, showPrivate, onNavigate }: HomePageProps) {
   const pool = showPrivate ? tools : tools.filter((t) => !t.priv);
-  const pinned = pinnedIds.map((id) => pool.find((t) => t.id === id)).filter(Boolean) as ToolItem[];
-  const liveCount = MODULES.filter((m) => m.status !== 'soon').length;
-  const soonCount = MODULES.length - liveCount;
-  const featured = FEATURED_TOOLS.map((id) => LOCAL_TOOLS.find((t) => t.id === id)).filter(Boolean);
-  const toolPicks = (featured.length >= 6 ? featured : LOCAL_TOOLS.slice(0, 8)) as typeof LOCAL_TOOLS;
+  const favs = useFavTools();
+  const recents = useRecentTools();
+  const liveTools = TOOLS.filter((t) => t.status === 'live').length;
+  const soonTools = TOOLS.filter((t) => t.status === 'soon');
+  const soonModules = MODULES.filter((m) => m.status === 'soon');
 
-  const openItem = (item: ToolItem) => {
-    if (item.route) onNavigate(item.route, undefined, item.subToolId);
-    else if (item.url) window.open(item.url, '_blank', 'noopener,noreferrer');
-  };
+  const pick = (ids: string[]) => ids.map((id) => findTool(id)).filter(Boolean) as ToolEntry[];
+  const recentTools = pick(recents).slice(0, 6);
+  const favTools = pick(favs).slice(0, 6);
+  const starter = pick(FEATURED_TOOLS);
+  const quick = recentTools.length ? recentTools : starter.slice(0, 6);
 
   return (
     <>
@@ -67,139 +71,166 @@ function Overview({ tools, showPrivate, pinnedIds, onNavigate }: HomePageProps) 
           <div className="hero-eyebrow">{greeting()}，欢迎回到泊舟</div>
           <h1 className="hero-title">你的个人工具港湾</h1>
           <p className="hero-desc">
-            本地优先的开发工具、AI 能力与日常资讯，集中在一个安静、可靠的地方。所有本地工具都在浏览器内运行，数据不出本机。
+            {TOOLS.length} 项工具按处理对象分为 {TOOL_CATS.length} 类，本地工具在浏览器内运行，数据不出本机。按 ⌘K 可以随时找到任何工具。
           </p>
           <div className="hero-actions">
-            <button type="button" className="bz-btn bz-btn--primary bz-btn--lg" onClick={() => onNavigate('toolbox')}>
-              <Icon name="toolbox" size={16} />
-              打开本地工具箱
-            </button>
+            <a className="bz-btn bz-btn--primary bz-btn--lg" href="#/tools">
+              <Icon name="grid" size={16} />
+              浏览全部工具
+            </a>
             <button
               type="button"
               className="bz-btn bz-btn--lg"
               onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true }))}
             >
               <Icon name="search" size={16} />
-              搜索一切
+              搜索
               <span className="bz-kbd">⌘K</span>
             </button>
           </div>
         </div>
         <dl className="hero-stats">
           <div>
-            <dt>本地工具</dt>
-            <dd className="bz-num">{LOCAL_TOOLS.length}</dd>
-            <span>覆盖 {TOOLBOX_CATEGORIES.length} 个分类</span>
+            <dt>可用工具</dt>
+            <dd className="bz-num">{liveTools}</dd>
+            <span>{soonTools.length} 项 AI 工具规划中</span>
           </div>
           <div>
-            <dt>已上线模块</dt>
-            <dd className="bz-num">{liveCount}</dd>
-            <span>{soonCount} 个规划中</span>
+            <dt>工具分类</dt>
+            <dd className="bz-num">{TOOL_CATS.length}</dd>
+            <span>按处理对象划分</span>
           </div>
           <div>
-            <dt>收藏入口</dt>
-            <dd className="bz-num">{pool.length}</dd>
-            <span>{pinned.length} 个已置顶</span>
+            <dt>收藏</dt>
+            <dd className="bz-num">{favs.length + pool.length}</dd>
+            <span>{favs.length} 个工具 · {pool.length} 个网址</span>
           </div>
         </dl>
       </section>
 
-      {pinned.length > 0 && (
+      <div className="home-split">
         <section className="home-sec">
-          <SectionTitle title="置顶" extra={<span className="muted-sm">在收藏夹中点星标可置顶</span>} />
-          <div className="pin-row">
-            {pinned.map((t) => (
-              <button key={t.id} type="button" className="pin-chip" onClick={() => openItem(t)}>
-                <span className="mono-tile">{t.ic}</span>
-                <span className="pin-name">{t.name}</span>
-                <Icon name={t.url ? 'external' : 'arrow'} size={14} className="pin-go" />
-              </button>
+          <SectionTitle
+            title={recentTools.length ? '最近使用' : '从这里开始'}
+            extra={<a href="#/tools" className="sec-link">全部工具 <Icon name="chevron" size={13} /></a>}
+          />
+          <div className="tool-list is-2col">
+            {quick.map((t) => (
+              <ToolRow key={t.id} tool={t} color={findToolCat(t.cat)!.color} fav={favs.includes(t.id)} />
             ))}
           </div>
         </section>
-      )}
+        <section className="home-sec">
+          <SectionTitle title="收藏的工具" extra={<span className="muted-sm">{favTools.length ? '点星标可取消' : ''}</span>} />
+          {favTools.length ? (
+            <div className="tool-list is-1col">
+              {favTools.map((t) => (
+                <ToolRow key={t.id} tool={t} color={findToolCat(t.cat)!.color} fav compact />
+              ))}
+            </div>
+          ) : (
+            <div className="hint-box">
+              <Icon name="star" size={16} />
+              <span>在任意工具上点星标，它会出现在这里。</span>
+            </div>
+          )}
+        </section>
+      </div>
+
+      <section className="home-sec">
+        <SectionTitle
+          title={<>工具分类<span className="sec-en">Categories</span></>}
+          extra={<span className="muted-sm">AI 工具按处理对象归入各分类</span>}
+        />
+        <div className="cat-grid">
+          {TOOL_CATS.map((c) => {
+            const list = toolsIn(c.id);
+            const ai = list.filter((t) => t.kind === 'ai').length;
+            return (
+              <a key={c.id} href={`#/tools/${c.id}`} className="cat-card" style={{ '--t': c.color } as CSSProperties}>
+                <div className="cat-card-hd">
+                  <span className="cat-ic is-lg">
+                    <Icon name={c.icon} size={18} />
+                  </span>
+                  <div>
+                    <strong>{c.label}</strong>
+                    <span>
+                      {list.length} 项{ai ? ` · ${ai} 项 AI` : ''}
+                    </span>
+                  </div>
+                  <Icon name="chevron" size={15} className="cat-go" />
+                </div>
+                <p>{list.filter((t) => t.status === 'live').slice(0, 4).map((t) => t.name.replace(/\s*[(（].*$/, '')).join(' · ')}</p>
+              </a>
+            );
+          })}
+        </div>
+      </section>
 
       {SECTIONS.map((sec) => (
         <section className="home-sec" key={sec.id}>
           <SectionTitle
-            title={
-              <>
-                {sec.label}
-                <span className="sec-en">{sec.en}</span>
-              </>
-            }
+            title={<>{sec.label}<span className="sec-en">{sec.en}</span></>}
             extra={<span className="muted-sm">{sec.desc}</span>}
           />
           <div className="mod-grid">
             {modulesIn(sec.id).map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                className={`mod-card${m.status === 'soon' ? ' is-soon' : ''}`}
-                onClick={() => onNavigate(m.id)}
-              >
+              <button key={m.id} type="button" className={`mod-card${m.status === 'soon' ? ' is-soon' : ''}`} onClick={() => onNavigate(m.id)}>
                 <div className="mod-card-top">
                   <span className={`tone-tile tone-${sec.tone}`}>
                     <Icon name={m.icon} size={18} />
                   </span>
-                  {m.status === 'soon' ? (
-                    <span className="bz-badge is-soon">规划中</span>
-                  ) : m.meta ? (
-                    <span className="bz-badge">{m.meta}</span>
-                  ) : (
-                    <Icon name="arrow" size={15} className="mod-go" />
-                  )}
+                  {m.status === 'soon' ? <span className="bz-badge is-soon">规划中</span> : <Icon name="arrow" size={15} className="mod-go" />}
                 </div>
                 <strong>{m.title}</strong>
                 <p>{m.desc}</p>
               </button>
             ))}
           </div>
-
-          {sec.id === 'tools' && (
-            <div className="quick-tools">
-              <span className="quick-label">常用本地工具</span>
-              {toolPicks.map((t) => (
-                <button key={t.id} type="button" className="quick-chip" onClick={() => onNavigate('toolbox', undefined, t.id)}>
-                  <b>{t.ic}</b>
-                  {t.name}
-                </button>
-              ))}
-              <button type="button" className="quick-chip is-more" onClick={() => onNavigate('toolbox')}>
-                全部 {LOCAL_TOOLS.length} 项
-                <Icon name="arrow" size={13} />
-              </button>
-            </div>
-          )}
         </section>
       ))}
 
       <section className="home-sec">
+        <SectionTitle title={<>路线图<span className="sec-en">Roadmap</span></>} extra={<span className="muted-sm">已在导航中占位，上线后自动出现</span>} />
+        <div className="roadmap">
+          {soonTools.map((t) => (
+            <a key={t.id} href={`#/t/${t.id}`} className="road-chip">
+              <ToolGlyph ic={t.ic} color={findToolCat(t.cat)!.color} size="sm" />
+              {t.name}
+              <i className="tag-ai">AI</i>
+            </a>
+          ))}
+          {soonModules.map((m) => (
+            <a key={m.id} href={`#/${m.id}`} className="road-chip">
+              <span className="road-ic"><Icon name={m.icon} size={13} /></span>
+              {m.title}
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section className="home-sec">
         <SectionTitle
-          title={
-            <>
-              收藏夹<span className="sec-en">Library</span>
-            </>
-          }
-          extra={<span className="muted-sm">常用站点与外部资源</span>}
+          title={<>收藏夹<span className="sec-en">Library</span></>}
+          extra={<a href="#/library" className="sec-link">打开收藏夹 <Icon name="chevron" size={13} /></a>}
         />
         <div className="lib-grid">
           {CATEGORIES.filter((c) => c.id !== 'all' && (showPrivate || !c.privateOnly)).map((c) => {
             const items = pool.filter((t) => t.cat === c.id);
             return (
-              <button key={c.id} type="button" className="lib-card" onClick={() => onNavigate('home', c.id)}>
+              <a key={c.id} href={`#/library/${c.id}`} className="lib-card">
                 <div className="lib-head">
                   <strong>{c.label}</strong>
                   <span className="bz-num">{items.length}</span>
                 </div>
                 <div className="lib-tiles">
-                  {items.slice(0, 5).map((t) => (
+                  {items.slice(0, 6).map((t) => (
                     <span key={t.id} className="mono-tile sm" title={t.name}>
                       {t.ic}
                     </span>
                   ))}
                 </div>
-              </button>
+              </a>
             );
           })}
         </div>
@@ -240,7 +271,7 @@ function Collection({
     const q = query.trim().toLowerCase();
     const pool = showPrivate ? tools : tools.filter((t) => !t.priv);
     return pool
-      .filter((t) => t.cat === activeCat)
+      .filter((t) => activeCat === 'all' || t.cat === activeCat)
       .filter((t) => !q || `${t.name} ${t.desc} ${t.ic} ${t.url ?? ''}`.toLowerCase().includes(q))
       .sort((a, b) => Number(pinnedIds.includes(b.id)) - Number(pinnedIds.includes(a.id)));
   }, [tools, showPrivate, activeCat, query, pinnedIds]);
@@ -287,8 +318,8 @@ function Collection({
     <>
       <PageHeader
         icon={activeCat === 'private' ? 'lock' : 'bookmark'}
-        eyebrow="收藏夹"
-        title={cat.label}
+        eyebrow={activeCat === 'all' ? '我的' : <a href="#/library" className="pg-eyebrow-link">收藏夹</a>}
+        title={activeCat === 'all' ? '收藏夹' : cat.label}
         desc={`${items.length} 个入口 · 收藏与置顶保存在本机浏览器，可随时导出备份`}
         actions={
           <>
@@ -325,12 +356,12 @@ function Collection({
       <div className="list-toolbar">
         <div className="bz-input list-filter">
           <Icon name="search" size={15} />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`在「${cat.label}」中筛选`} />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={activeCat === 'all' ? '筛选收藏' : `在「${cat.label}」中筛选`} />
         </div>
         <div className="seg">
-          {CATEGORIES.filter((c) => c.id !== 'all' && (showPrivate || !c.privateOnly)).map((c) => (
+          {CATEGORIES.filter((c) => showPrivate || !c.privateOnly).map((c) => (
             <button key={c.id} type="button" className={c.id === activeCat ? 'on' : ''} onClick={() => onSelectCat(c.id)}>
-              {c.label}
+              {c.id === 'all' ? '全部' : c.label}
             </button>
           ))}
         </div>
