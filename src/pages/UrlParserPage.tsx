@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { RouteId } from '../types/hub';
+import { PageHeader } from '../components/ui';
 
 interface UrlParserPageProps {
   onNavigate: (route: RouteId) => void;
@@ -108,7 +109,7 @@ const SPEED_TEST_FILES = [
   { name: 'Hetzner 100MB 欧洲节点', size: '100 MB', url: 'https://fsn1-speed.hetzner.com/100MB.bin' }
 ];
 
-export function UrlParserPage({ onNavigate, onToast }: UrlParserPageProps) {
+export function UrlParserPage({ onToast }: UrlParserPageProps) {
   const [rawLink, setRawLink] = useState(
     'thunder://QUFodHRwczovL3NwZWVkLmNsb3VkZmxhcmUuY29tL19fZG93bj9ieXRlcz0xMDQ4NTc2MFpa'
   );
@@ -127,48 +128,27 @@ export function UrlParserPage({ onNavigate, onToast }: UrlParserPageProps) {
 
   return (
     <>
-      <header className="bz-header">
-        <div>
-          <div className="bz-crumb">
-            <a
-              href="#/"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('home');
-              }}
-            >
-              泊舟
-            </a>
-            <i>/</i>
-            <span>网盘与下载</span>
-            <i>/</i>
-            <span>下载链接解析</span>
-          </div>
-          <h1 className="bz-h1">
-            下载链接解析与测速 <em>LINK PARSER</em>
-          </h1>
-          <div className="bz-sub">
-            纯本地解码迅雷 / 快车 / 旋风专用链，拆解 HTTP Query 与 Magnet 磁力信息，附标准测速文件
-          </div>
-        </div>
-
-        <div className="bz-header-r">
-          <button
-            type="button"
-            className="bz-btn"
-            onClick={() =>
-              setRawLink(
-                'magnet:?xt=urn:btih:0123456789ABCDEF0123456789ABCDEF01234567&dn=Bozhou-Sample-Archive.iso&tr=udp://tracker.opentrackr.org:1337/announce'
-              )
-            }
-          >
-            试个磁力链
-          </button>
-          <button type="button" className="bz-btn bz-btn--primary" onClick={copyResolved}>
-            复制解析结果
-          </button>
-        </div>
-      </header>
+      <PageHeader
+        moduleId="url-parser"
+        actions={
+          <>
+      <button
+        type="button"
+        className="bz-btn"
+        onClick={() =>
+          setRawLink(
+            'magnet:?xt=urn:btih:0123456789ABCDEF0123456789ABCDEF01234567&dn=Bozhou-Sample-Archive.iso&tr=udp://tracker.opentrackr.org:1337/announce'
+          )
+        }
+      >
+        试个磁力链
+      </button>
+      <button type="button" className="bz-btn bz-btn--primary" onClick={copyResolved}>
+        复制解析结果
+      </button>
+          </>
+        }
+      />
 
       <section className="bz-split">
         <div className="bz-card">

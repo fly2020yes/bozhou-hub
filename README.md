@@ -10,7 +10,8 @@
   - **5 个专属工作台**：简谱排版与试听 (`#/jianpu`)、网页休闲小游戏 (`#/games`)、日常羊毛清单 (`#/deals`)、JSON 格式化与结构树 (`#/json`)、下载链接 / 磁力 / 网盘 URL 解析 (`#/url-parser`)。
   - **57 项全能本地工具箱 (`#/toolbox`)**：按 7 大分类按需懒加载——开发与代码 (12)、编码与加密 (7)、文本与 PDF (9)、图像与设计 (9)、数学与计算 (8)、音乐与生活 (5)、速查百科表 (7)。
 - **资源聚合与备份**：支持分类筛选、`⌘K` 全局聚合检索（同时检索资源卡片与 57 项本地子工具）、书签置顶、`PRIVATE` 私密收纳模式，以及 JSON 配置导入/导出备份。
-- **墨夜青瓷设计体系**：低眩光护眼深色配色，柔和星光、青瓷水波与孤舟水印背景层次。
+- **泊舟设计系统 v2**：统一的侧栏 + 顶栏框架、页头 / 面板组件、⌘K 全局命令面板；所有页面由 `src/app/modules.tsx` 注册表驱动，新增页面三步完成，详见 [docs/DESIGN.md](docs/DESIGN.md)。
+- **扩展路线**：AI 抠图、图片超分、OCR / 公式识别、AI 生成 UI、AI 写作、字幕翻译、热点新闻、股票行情已在导航中占位（规划中）。
 
 ## 技术栈
 
@@ -37,12 +38,14 @@ npm run preview
 
 ```text
 bozhou-hub/
-├── public/                 # 品牌图标与矢量水印
+├── docs/DESIGN.md          # 设计规范与新增页面指南
+├── public/                 # 品牌图标
 ├── src/
-│   ├── components/         # 通用框架外壳与导航 (AppShell 等)
+│   ├── app/modules.tsx     # 模块注册表：导航、首页、⌘K 搜索的唯一来源
+│   ├── components/         # AppShell、CommandPalette、Icon、ui（PageHeader / Panel 等）
 │   ├── data/               # 首页资源目录与内置示例数据
-│   ├── pages/              # 主页、5 个专属工作台与 ToolboxPage
-│   ├── styles/             # 墨夜青瓷设计 Token (bozhou.css) 与应用样式 (app.css)
+│   ├── pages/              # 概览、工具箱、各工作台与「规划中」占位页
+│   ├── styles/             # bozhou.css 设计令牌与基础组件 · shell.css 框架 · app.css 业务组件
 │   ├── toolbox/
 │   │   ├── registry.ts     # 57 项本地工具注册表与关键词索引
 │   │   ├── helpers.ts      # 复制、下载、图片加载等通用本地工具函数

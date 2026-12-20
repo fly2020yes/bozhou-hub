@@ -7,14 +7,16 @@ export type CategoryId =
   | 'games'
   | 'private';
 
-export type RouteId =
-  | 'home'
-  | 'toolbox'
-  | 'jianpu'
-  | 'games'
-  | 'deals'
-  | 'json'
-  | 'url-parser';
+/** 路由 id：'home'、'toolbox' 或 app/modules.tsx 中任意模块 id */
+export type RouteId = string;
+
+export type NavigateFn = (route: RouteId, cat?: CategoryId, subToolId?: string) => void;
+
+/** 每个模块页面都接收的统一参数 */
+export interface PageProps {
+  onNavigate: NavigateFn;
+  onToast: (msg: string) => void;
+}
 
 export interface CategoryDef {
   id: CategoryId;

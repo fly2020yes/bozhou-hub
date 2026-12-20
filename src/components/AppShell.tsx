@@ -1,209 +1,206 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import type { RouteState } from '../App';
+import { TOOL_CATS, TOOLS, findTool, findToolCat, toolsIn } from '../app/catalog';
+import { findModule, modulesIn, sectionOf, SECTIONS } from '../app/modules';
 import { CATEGORIES } from '../data/tools';
-import type { CategoryId, RouteId, ToolItem } from '../types/hub';
+import type { CategoryId, NavigateFn, ToolItem } from '../types/hub';
+import { CommandPalette } from './CommandPalette';
+import { Icon, type IconName } from './Icon';
 
 interface AppShellProps {
-  route: RouteId;
+  loc: RouteState;
   activeCat: CategoryId;
   showPrivate: boolean;
   tools: ToolItem[];
-  onNavigate: (route: RouteId, cat?: CategoryId) => void;
+  onNavigate: NavigateFn;
   onTogglePrivate: () => void;
   children: ReactNode;
 }
 
-const BUILTIN_LINKS: Array<{ route: RouteId; label: string; tag: string }> = [
-  { route: 'toolbox', label: '全能本地工具箱', tag: '57' },
-  { route: 'jianpu', label: '简谱工作台', tag: 'JP' },
-  { route: 'games', label: '网页小游戏', tag: '2K' },
-  { route: 'deals', label: '常见羊毛清单', tag: 'YM' },
-  { route: 'json', label: 'JSON 格式化', tag: '{}' },
-  { route: 'url-parser', label: '下载链接解析', tag: 'DL' }
-];
+const REPO_URL = 'https://github.com/fly2020yes/bozhou-hub';
 
-export function AppShell({
-  route,
-  activeCat,
-  showPrivate,
-  tools,
-  onNavigate,
-  onTogglePrivate,
-  children
-}: AppShellProps) {
+export function AppShell({ loc, activeCat, showPrivate, tools, onNavigate, onTogglePrivate, children }: AppShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
-  const visiblePool = showPrivate ? tools : tools.filter((t) => !t.priv);
-  const visibleCats = CATEGORIES.filter((c) => showPrivate || !c.privateOnly);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
-  const handleCatClick = (catId: CategoryId) => {
-    onNavigate('home', catId);
+  const pool = showPrivate ? tools : tools.filter((t) => !t.priv);
+
+  const go: NavigateFn = (r, cat, sub) => {
+    onNavigate(r, cat, sub);
     setDrawerOpen(false);
   };
 
-  const handleRouteClick = (target: RouteId) => {
-    onNavigate(target);
-    setDrawerOpen(false);
-  };
+  const route = loc.route;
+  const mod = findModule(route);
+  const tool = route === 't' ? findTool(loc.param) : undefined;
+  const tcat = route === 'tools' ? findToolCat(loc.param) : tool ? findToolCat(tool.cat) : undefined;
+  const bmCat = CATEGORIES.find((c) => c.id === activeCat);
+  type Crumb = { label: string; href?: string };
+  const crumbs: Crumb[] =
+    route === 'home'
+      ? [{ label: '概览' }]
+      : route === 'library'
+        ? [{ label: '收藏夹', href: '#/library' }, ...(activeCat !== 'all' && bmCat ? [{ label: bmCat.label }] : [])]
+        : route === 'tools' || route === 't'
+          ? [
+              { label: '工具', href: '#/tools' },
+              ...(tcat ? [{ label: tcat.label, href: `#/tools/${tcat.id}` }] : []),
+              ...(tool ? [{ label: tool.name }] : [])
+            ]
+          : mod
+            ? [{ label: sectionOf(mod.section).label }, { label: mod.title }]
+            : [{ label: '页面不存在' }];
+
+  const NavItem = ({ id, icon, label, meta, soon, active, onClick }: {
+    id: string; icon: IconName; label: string; meta?: string | number; soon?: boolean; active: boolean; onClick: () => void;
+  }) => (
+    <button key={id} type="button" className={`nav-item${active ? ' on' : ''}${soon ? ' is-soon' : ''}`} onClick={onClick}>
+      <Icon name={icon} size={16} />
+      <span className="nav-label">{label}</span>
+      {soon ? <span className="nav-soon">规划</span> : meta !== undefined && <span className="nav-meta">{meta}</span>}
+    </button>
+  );
 
   return (
     <>
-      <div className="bz-sky" aria-hidden="true" />
-      <div className="bz-gridbg" aria-hidden="true" />
-      <div className="bz-stars" aria-hidden="true" />
-      <svg
-        className="bz-waves"
-        viewBox="0 0 1440 220"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <defs>
-          <linearGradient id="bz-wv" x1="0" x2="1">
-            <stop offset="0" stopColor="#56b8ad" stopOpacity="0" />
-            <stop offset="0.5" stopColor="#56b8ad" stopOpacity="0.32" />
-            <stop offset="1" stopColor="#3b8f94" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M0 150 C200 120 360 180 560 150 S900 100 1100 140 1340 170 1440 130"
-          fill="none"
-          stroke="url(#bz-wv)"
-          strokeWidth="2"
-        />
-        <path
-          d="M0 180 C220 160 420 205 640 178 S1000 140 1200 172 1380 190 1440 168"
-          fill="none"
-          stroke="url(#bz-wv)"
-          strokeWidth="1.2"
-          opacity="0.6"
-        />
-        <path
-          d="M120 205 C360 192 560 214 820 200"
-          fill="none"
-          stroke="url(#bz-wv)"
-          strokeWidth="1"
-          opacity="0.4"
-        />
-      </svg>
-      <img
-        className="bz-wm"
-        src="./mark-dark.svg"
-        alt=""
-        aria-hidden="true"
-      />
+      <div className="bz-backdrop" aria-hidden="true" />
 
       <div className="bz-app">
-        {/* 移动端顶栏 */}
-        <div className="bz-mobile-bar">
-          <a
-            className="bz-brand"
-            href="#/"
-            style={{ padding: 0 }}
-            onClick={(e) => {
-              e.preventDefault();
-              handleCatClick('all');
-            }}
-          >
-            <img src="./mark-dark.svg" alt="泊舟" style={{ width: 32, height: 28 }} />
-            <div>
-              <b style={{ fontSize: 15 }}>泊舟 · 工具库</b>
-            </div>
-          </a>
-          <button
-            type="button"
-            className="bz-btn bz-btn--sm"
-            onClick={() => setDrawerOpen((v) => !v)}
-          >
-            {drawerOpen ? '关闭菜单' : '目录导航'}
-          </button>
-        </div>
-
-        {drawerOpen && (
-          <div
-            className="bz-mobile-drawer-backdrop"
-            onClick={() => setDrawerOpen(false)}
-          />
-        )}
+        {drawerOpen && <div className="bz-drawer-mask" onClick={() => setDrawerOpen(false)} />}
 
         <aside className={drawerOpen ? 'bz-side is-open' : 'bz-side'}>
           <a
-            className="bz-brand"
+            className="side-brand"
             href="#/"
             onClick={(e) => {
               e.preventDefault();
-              handleCatClick('all');
+              go('home');
             }}
           >
-            <img src="./mark-dark.svg" alt="泊舟" />
-            <div>
+            <img src="./mark-dark.svg" alt="" />
+            <span>
               <b>泊舟 · 工具库</b>
               <small>Bozhou Hub</small>
-            </div>
+            </span>
           </a>
 
-          <nav className="bz-nav" aria-label="主导航">
-            <div className="bz-nav-group-label">工具目录</div>
-            {visibleCats.map((cat) => {
-              const count =
-                cat.id === 'all'
-                  ? visiblePool.length
-                  : visiblePool.filter((t) => t.cat === cat.id).length;
-              const isActive = route === 'home' && activeCat === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  className={isActive ? 'bz-nav-btn on' : 'bz-nav-btn'}
-                  onClick={() => handleCatClick(cat.id)}
-                >
-                  <span>{cat.label}</span>
-                  <span className="cnt">{count}</span>
-                </button>
-              );
-            })}
+          <button type="button" className="side-search" onClick={() => setPaletteOpen(true)}>
+            <Icon name="search" size={15} />
+            <span>搜索</span>
+            <span className="bz-kbd">⌘K</span>
+          </button>
 
-            <div className="bz-nav-sep" />
-            <div className="bz-nav-group-label">内置工作台</div>
+          <nav className="side-nav" aria-label="主导航">
+            <NavItem id="home" icon="home" label="概览" active={route === 'home'} onClick={() => go('home')} />
 
-            {BUILTIN_LINKS.map((item) => {
-              const isActive = route === item.route;
-              return (
-                <button
-                  key={item.route}
-                  type="button"
-                  className={isActive ? 'bz-nav-btn on' : 'bz-nav-btn'}
-                  onClick={() => handleRouteClick(item.route)}
-                >
-                  <span>{item.label}</span>
-                  <span className="cnt">{item.tag}</span>
-                </button>
-              );
-            })}
+            <div className="nav-group">
+              <div className="nav-group-label">工具</div>
+              <NavItem id="tools" icon="grid" label="全部工具" meta={TOOLS.length} active={route === 'tools' && !tcat} onClick={() => go('tools')} />
+              {TOOL_CATS.map((c) => (
+                <NavItem
+                  key={c.id}
+                  id={c.id}
+                  icon={c.icon}
+                  label={c.label}
+                  meta={toolsIn(c.id).length}
+                  active={(route === 'tools' || route === 't') && tcat?.id === c.id}
+                  onClick={() => go('tools', undefined, c.id)}
+                />
+              ))}
+            </div>
+
+            {SECTIONS.map((sec) => (
+              <div className="nav-group" key={sec.id}>
+                <div className="nav-group-label">{sec.label}</div>
+                {modulesIn(sec.id).map((m) => (
+                  <NavItem
+                    key={m.id}
+                    id={m.id}
+                    icon={m.icon}
+                    label={m.title}
+                    meta={m.meta}
+                    soon={m.status === 'soon'}
+                    active={route === m.id}
+                    onClick={() => go(m.id)}
+                  />
+                ))}
+              </div>
+            ))}
+
+            <div className="nav-group">
+              <div className="nav-group-label">我的</div>
+              <NavItem id="library" icon="bookmark" label="收藏夹" meta={pool.length} active={route === 'library'} onClick={() => go('library')} />
+            </div>
           </nav>
 
-          <div className="bz-side-foot">
-            <button
-              type="button"
-              className={showPrivate ? 'bz-private-btn on' : 'bz-private-btn'}
-              onClick={onTogglePrivate}
-              title="切换公开视图或私藏资源显示"
-            >
-              <span className="st">
-                <span className={showPrivate ? 'bz-dot bz-dot--live' : 'bz-dot'} />
-                <span>私藏模式</span>
-              </span>
-              <span className="mode-lbl">{showPrivate ? 'PRIVATE ON' : 'PUBLIC'}</span>
+          <div className="side-foot">
+            <button type="button" className={`side-toggle${showPrivate ? ' on' : ''}`} onClick={onTogglePrivate} title="显示或隐藏私藏资源">
+              <Icon name={showPrivate ? 'eye' : 'eyeOff'} size={15} />
+              <span>私藏资源</span>
+              <span className="switch" aria-hidden="true"><i /></span>
             </button>
           </div>
         </aside>
 
-        <main className="bz-main">
-          {children}
-          <footer className="bz-foot">
-            <span>泊舟软件开发工作室 · BOZHOU SOFTWARE STUDIO · v1.0</span>
-            <span className="bz-slogan">以码为舟 · 以心为灯</span>
-          </footer>
-        </main>
+        <div className="bz-body">
+          <div className="topbar">
+            <button type="button" className="icon-btn topbar-menu" onClick={() => setDrawerOpen(true)} aria-label="打开导航">
+              <Icon name="menu" size={18} />
+            </button>
+            <nav className="crumbs" aria-label="当前位置">
+              <a
+                href="#/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  go('home');
+                }}
+              >
+                泊舟
+              </a>
+              {crumbs.map((c, i) => (
+                <span key={i} className={i === crumbs.length - 1 ? 'is-current' : ''}>
+                  <Icon name="chevron" size={13} />
+                  {c.href && i < crumbs.length - 1 ? <a href={c.href}>{c.label}</a> : c.label}
+                </span>
+              ))}
+            </nav>
+            <div className="topbar-r">
+              <button type="button" className="top-search" onClick={() => setPaletteOpen(true)}>
+                <Icon name="search" size={15} />
+                <span>搜索工具、页面或收藏</span>
+                <span className="bz-kbd">⌘K</span>
+              </button>
+              <a className="icon-btn" href={REPO_URL} target="_blank" rel="noreferrer" title="GitHub 仓库">
+                <Icon name="github" size={17} />
+              </a>
+            </div>
+          </div>
+
+          <main className="bz-main">
+            <div className="bz-container">{children}</div>
+            <footer className="bz-foot">
+              <span className="foot-brand">
+                <img src="./mark-dark.svg" alt="" />
+                泊舟软件开发工作室
+              </span>
+              <span className="bz-slogan">以码为舟 · 以心为灯</span>
+            </footer>
+          </main>
+        </div>
       </div>
+
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} onNavigate={go} bookmarks={pool} />
     </>
   );
 }

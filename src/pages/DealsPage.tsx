@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { DEFAULT_DEALS } from '../data/deals';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import type { DealCategory, DealItem, RouteId } from '../types/hub';
+import { PageHeader } from '../components/ui';
 
 interface DealsPageProps {
   onNavigate: (route: RouteId) => void;
@@ -15,7 +16,7 @@ const TABS: Array<{ id: DealCategory; label: string }> = [
   { id: 'cloud', label: '网盘与存储' }
 ];
 
-export function DealsPage({ onNavigate, onToast }: DealsPageProps) {
+export function DealsPage({ onToast }: DealsPageProps) {
   const [deals, setDeals] = useLocalStorage<DealItem[]>('bozhou.deals.v1', DEFAULT_DEALS);
   const [activeTab, setActiveTab] = useState<DealCategory>('all');
   const [query, setQuery] = useState('');
@@ -83,40 +84,19 @@ export function DealsPage({ onNavigate, onToast }: DealsPageProps) {
 
   return (
     <>
-      <header className="bz-header">
-        <div>
-          <div className="bz-crumb">
-            <a
-              href="#/"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('home');
-              }}
-            >
-              泊舟
-            </a>
-            <i>/</i>
-            <span>常见羊毛</span>
-            <i>/</i>
-            <span>精选清单</span>
-          </div>
-          <h1 className="bz-h1">
-            常见羊毛 · 精选清单 <em>DEALS &amp; FREE TIER</em>
-          </h1>
-          <div className="bz-sub">
-            收录长期可用的开发者免费额度与日常满减活动，支持自定义备忘与一键复制
-          </div>
-        </div>
-
-        <div className="bz-header-r">
-          <button type="button" className="bz-btn" onClick={() => setAdding((v) => !v)}>
-            {adding ? '收起表单' : '+ 记录新权益'}
-          </button>
-          <button type="button" className="bz-btn bz-btn--primary" onClick={handleCheckAll}>
-            一键巡检可用性
-          </button>
-        </div>
-      </header>
+      <PageHeader
+        moduleId="deals"
+        actions={
+          <>
+      <button type="button" className="bz-btn" onClick={() => setAdding((v) => !v)}>
+        {adding ? '收起表单' : '+ 记录新权益'}
+      </button>
+      <button type="button" className="bz-btn bz-btn--primary" onClick={handleCheckAll}>
+        一键巡检可用性
+      </button>
+          </>
+        }
+      />
 
       <section className="bz-kpi-grid">
         <div className="bz-card">

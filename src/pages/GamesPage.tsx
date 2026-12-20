@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import type { RouteId } from '../types/hub';
+import { PageHeader } from '../components/ui';
 
 interface GamesPageProps {
   onNavigate: (route: RouteId) => void;
@@ -96,7 +97,7 @@ function createMineBoard(size = 9, mines = 10): MineCell[] {
   return cells;
 }
 
-export function GamesPage({ onNavigate }: GamesPageProps) {
+export function GamesPage(_props: GamesPageProps) {
   const [tab, setTab] = useState<GameTab>('2048');
 
   // 2048 状态
@@ -276,57 +277,36 @@ export function GamesPage({ onNavigate }: GamesPageProps) {
 
   return (
     <>
-      <header className="bz-header">
-        <div>
-          <div className="bz-crumb">
-            <a
-              href="#/"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('home');
-              }}
-            >
-              泊舟
-            </a>
-            <i>/</i>
-            <span>网页小游戏</span>
-            <i>/</i>
-            <span>{tab === '2048' ? '2048 实机试玩' : '经典扫雷 9×9'}</span>
-          </div>
-          <h1 className="bz-h1">
-            网页小游戏中心 <em>ARCADE HUB</em>
-          </h1>
-          <div className="bz-sub">
-            插件化小游戏架构，零广告、纯本地即时畅玩，最高分保存在当前浏览器
-          </div>
-        </div>
-
-        <div className="bz-header-r">
-          {tab === '2048' ? (
-            <>
-              <button type="button" className="bz-btn" onClick={undo2048}>
-                撤销一步 ({history.length})
-              </button>
-              <button type="button" className="bz-btn bz-btn--primary" onClick={restart2048}>
-                新开一局
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                className={flagMode ? 'bz-btn bz-btn--lamp' : 'bz-btn'}
-                onClick={() => setFlagMode((v) => !v)}
-              >
-                {flagMode ? '⚑ 插旗模式：开' : '⚑ 插旗模式：关'}
-              </button>
-              <button type="button" className="bz-btn bz-btn--primary" onClick={restartMine}>
-                重置雷区
-              </button>
-            </>
-          )}
-        </div>
-      </header>
+      <PageHeader
+        moduleId="games"
+        actions={
+          <>
+      {tab === '2048' ? (
+        <>
+          <button type="button" className="bz-btn" onClick={undo2048}>
+            撤销一步 ({history.length})
+          </button>
+          <button type="button" className="bz-btn bz-btn--primary" onClick={restart2048}>
+            新开一局
+          </button>
+        </>
+      ) : (
+        <>
+          <button
+            type="button"
+            className={flagMode ? 'bz-btn bz-btn--lamp' : 'bz-btn'}
+            onClick={() => setFlagMode((v) => !v)}
+          >
+            {flagMode ? '⚑ 插旗模式：开' : '⚑ 插旗模式：关'}
+          </button>
+          <button type="button" className="bz-btn bz-btn--primary" onClick={restartMine}>
+            重置雷区
+          </button>
+        </>
+      )}
+          </>
+        }
+      />
 
       <div className="bz-toolbar">
         <div className="bz-tabs">
