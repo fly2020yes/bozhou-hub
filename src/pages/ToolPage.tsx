@@ -45,7 +45,7 @@ export function ToolPage({ toolId, onNavigate, onToast }: Props) {
   }
 
   // 拥有完整独立页面的工具：页面自带页头与布局
-  if (tool.kind !== 'local' && tool.status === 'live' && tool.page) {
+  if (tool.status === 'live' && tool.page && tool.layout !== 'stage') {
     const Page = tool.page;
     return (
       <>
@@ -58,13 +58,20 @@ export function ToolPage({ toolId, onNavigate, onToast }: Props) {
   }
 
   const Panel_ = tool.panel ? PANELS[tool.panel] : undefined;
+  const StagePage = tool.status === 'live' && tool.layout === 'stage' ? tool.page : undefined;
 
   return (
     <>
       <PageHeader moduleId={tool.id} />
       <div className="tool-layout">
         <div className="tool-main">
-          {tool.status === 'soon' || !Panel_ ? (
+          {StagePage ? (
+            <section className="tool-stage">
+              <Suspense fallback={<Loading />}>
+                <StagePage onNavigate={onNavigate} onToast={onToast} />
+              </Suspense>
+            </section>
+          ) : tool.status === 'soon' || !Panel_ ? (
             <Panel className="soon-hero">
               <div className="soon-art" aria-hidden="true">
                 <Icon name="sparkles" size={34} strokeWidth={1.4} />
@@ -97,7 +104,7 @@ export function ToolPage({ toolId, onNavigate, onToast }: Props) {
 
 function About({ tool }: { tool: ToolEntry }) {
   const cat = findToolCat(tool.cat)!;
-  const isAI = tool.kind === 'ai';
+  const isCloud = tool.runtime === 'cloud';
   return (
     <Panel title="关于">
       <dl className="kv-list">
@@ -109,19 +116,27 @@ function About({ tool }: { tool: ToolEntry }) {
         </div>
         <div>
           <dt>运行方式</dt>
-          <dd>{isAI ? '云端 AI 模型' : '浏览器本地'}</dd>
+          <dd>{isCloud ? '云端 AI 模型' : tool.kind === 'ai' ? '浏览器本地 · AI 模型' : '浏览器本地'}</dd>
         </div>
         <div>
           <dt>数据</dt>
-          <dd className={isAI ? '' : 'is-ok'}>
-            {!isAI && <Icon name="shield" size={13} />}
-            {isAI ? '处理时上传，完成后删除' : '不离开本机'}
+          <dd className={isCloud ? '' : 'is-ok'}>
+            {!isCloud && <Icon name="shield" size={13} />}
+            {isCloud ? '处理时上传，完成后删除' : '不离开本机'}
           </dd>
         </div>
         <div>
           <dt>状态</dt>
           <dd>{tool.status === 'soon' ? '规划中' : '可用'}</dd>
         </div>
+        {tool.credit?.map((c) => (
+          <div key={c.url}>
+            <dt>开源</dt>
+            <dd>
+              <a href={c.url} target="_blank" rel="noopener noreferrer">{c.label}</a>
+            </dd>
+          </div>
+        ))}
       </dl>
     </Panel>
   );

@@ -134,6 +134,7 @@ export function ToolRow({ tool, color, fav, compact }: { tool: ToolEntry; color:
         <span className="tool-row-name">
           {tool.name}
           {tool.kind === 'ai' && <i className="tag-ai">AI</i>}
+          {tool.isNew && <i className="tag-new">NEW</i>}
           {tool.status === 'soon' && <i className="tag-soon">规划中</i>}
         </span>
         {!compact && <span className="tool-row-desc">{tool.desc}</span>}

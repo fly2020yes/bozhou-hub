@@ -61,6 +61,14 @@ export interface ToolEntry {
   panel?: ToolboxCategoryId;
   /** page / ai 工具的独立页面 */
   page?: LazyExoticComponent<ComponentType<PageProps>>;
+  /**
+   * page 的呈现方式：full 页面自带页头与布局；stage 放进统一的工具详情模板（页头 + 工具区 + 右栏）
+   */
+  layout?: 'full' | 'stage';
+  /** 运行位置：browser 浏览器本地（默认）；cloud 需要服务端 */
+  runtime?: 'browser' | 'cloud';
+  /** 模型与开源协议说明，显示在右栏 */
+  credit?: { label: string; url: string }[];
   /** 新上线标记 */
   isNew?: boolean;
 }
@@ -92,10 +100,25 @@ const EXTRA_TOOLS: ToolEntry[] = [
     keywords: 'thunder magnet url 下载 解析 迅雷 测速', page: named(() => import('../pages/UrlParserPage'), 'UrlParserPage')
   },
   // —— AI（规划中） ——
-  { id: 'cutout', name: 'AI 抠图', desc: '一键去除背景，证件照换底，商品白底图', cat: 'image', ic: 'CO', kind: 'ai', status: 'soon', keywords: 'cutout 抠图 去背景 remove bg 证件照' },
+  { id: 'cutout', name: 'AI 抠图', desc: '一键去除背景，证件照换底，商品白底图', cat: 'image', ic: 'CO', kind: 'ai', status: 'soon', runtime: 'cloud', keywords: 'cutout 抠图 去背景 remove bg 证件照' },
   { id: 'upscaler', name: '图片高清放大', desc: 'AI 将图片放大 2–4 倍，修复模糊与噪点', cat: 'image', ic: 'UP', kind: 'ai', status: 'soon', keywords: 'upscaler 超分 放大 高清' },
-  { id: 'ocr', name: '图片文字识别', desc: '截图、照片中的中英文提取为可编辑文本', cat: 'doc', ic: 'OC', kind: 'ai', status: 'soon', keywords: 'ocr 文字识别 图片转文字' },
-  { id: 'latexocr', name: '公式识别', desc: '数学公式图片转 LaTeX，可直接复制', cat: 'doc', ic: 'LX', kind: 'ai', status: 'soon', keywords: 'latex ocr 公式 识别 mathpix' },
+  {
+    id: 'ocr', name: '图片文字识别', desc: '截图、照片中的中英日文字提取为可编辑文本，在浏览器本地运行', cat: 'doc', ic: 'OC', kind: 'ai', status: 'live', isNew: true,
+    keywords: 'ocr 文字识别 图片转文字 paddleocr 截图', layout: 'stage', runtime: 'browser',
+    page: named(() => import('../pages/ai/OcrTool'), 'OcrTool'),
+    credit: [
+      { label: 'PaddleOCR.js · Apache-2.0', url: 'https://github.com/PaddlePaddle/PaddleOCR/tree/main/paddleocr-js' }
+    ]
+  },
+  {
+    id: 'latexocr', name: '公式识别', desc: '数学公式图片转 LaTeX，实时预览，在浏览器本地运行', cat: 'doc', ic: 'LX', kind: 'ai', status: 'live', isNew: true,
+    keywords: 'latex ocr 公式 识别 mathpix pix2text', layout: 'stage', runtime: 'browser',
+    page: named(() => import('../pages/ai/LatexOcrTool'), 'LatexOcrTool'),
+    credit: [
+      { label: 'Pix2Text MFR 1.5 · MIT', url: 'https://huggingface.co/breezedeus/pix2text-mfr-1.5' },
+      { label: 'pix2text-mfr-web · MIT', url: 'https://github.com/Mapaor/pix2text-mfr-web' }
+    ]
+  },
   { id: 'writer', name: 'AI 写作', desc: '小红书、公众号、朋友圈文案，润色与改写', cat: 'text', ic: 'WR', kind: 'ai', status: 'soon', keywords: 'writer 写作 文案 润色 改写' },
   { id: 'subtitletranslator', name: '字幕翻译', desc: 'SRT / ASS 字幕批量翻译，保留时间轴', cat: 'media', ic: 'ST', kind: 'ai', status: 'soon', keywords: 'subtitle 字幕 翻译 srt ass' },
   { id: 'genui', name: 'AI 生成 UI', desc: '一句话描述生成 Tailwind 页面代码', cat: 'dev', ic: 'UI', kind: 'ai', status: 'soon', keywords: 'genui ui 生成 tailwind 页面 代码' }

@@ -40,6 +40,8 @@ export function PageHeader({ moduleId, title, desc, icon, eyebrow, actions, chil
     <>
       <a href={`#/tools/${tool.cat}`} className="pg-eyebrow-link">{cat?.label}</a>
       <span className={`bz-badge ${tool.kind === 'ai' ? 'is-beta' : 'is-ok'}`}>{KIND_LABEL[tool.kind]}</span>
+      {tool.kind === 'ai' && tool.runtime !== 'cloud' && tool.status === 'live' && <span className="bz-badge is-ok">本地运行</span>}
+      {tool.isNew && <span className="bz-badge is-lamp">NEW</span>}
       {tool.status === 'soon' && <span className="bz-badge is-soon">规划中</span>}
     </>
   ) : mod ? (

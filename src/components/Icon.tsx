@@ -59,7 +59,11 @@ const PATHS = {
   trash: 'M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6',
   layers: 'm12 2 10 5-10 5L2 7zM2 17l10 5 10-5M2 12l10 5 10-5',
   globe: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 4 10 15 15 0 0 1-4 10 15 15 0 0 1-4-10 15 15 0 0 1 4-10z',
-  bolt: 'M13 2 3 14h9l-1 8 10-12h-9z'
+  bolt: 'M13 2 3 14h9l-1 8 10-12h-9z',
+  copy: 'M8 8h12v12H8z M16 8V4H4v12h4',
+  check: 'M20 6 9 17l-5-5',
+  refresh: 'M21 12a9 9 0 1 1-3-6.7L21 8 M21 3v5h-5',
+  wand: 'M15 4V2 M15 16v-2 M8 9h2 M20 9h2 M17.8 11.8 19 13 M15 9h.01 M17.8 6.2 19 5 M3 21l9-9 M12.2 6.2 11 5'
 } as const;
 
 export type IconName = keyof typeof PATHS;
